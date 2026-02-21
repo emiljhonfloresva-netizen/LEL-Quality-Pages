@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QA Audit System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #f3f4f6; }
+        .fade-in { animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .glass-panel { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.2); }
+        .score-ring { transition: all 0.5s ease; }
+        .score-ring:hover { transform: scale(1.05); }
+    </style>
+</head>
+<body class="text-gray-800 h-screen flex overflow-hidden">
+
+    <!-- Sidebar -->
+    <aside class="w-64 bg-slate-900 text-white flex flex-col shadow-2xl z-20">
+        <div class="p-6 border-b border-slate-700">
+            <h1 class="text-2xl font-bold tracking-wider"><i class="fas fa-clipboard-check mr-2 text-blue-400"></i>QA<span class="text-blue-400">Pro</span></h1>
+        </div>
+        
+        <nav class="flex-1 p-4 space-y-2">
+            <button onclick="router('dashboard')" id="nav-dashboard" class="nav-btn w-full text-left px-4 py-3 rounded-lg hover:bg-slate-800 transition flex items-center bg-slate-800 text-blue-400">
+                <i class="fas fa-chart-pie w-6"></i> Dashboard
+            </button>
+            <button onclick="router('audits')" id="nav-audits" class="nav-btn w-full text-left px-4 py-3 rounded-lg hover:bg-slate-800 transition flex items-center">
+                <i class="fas fa-list-check w-6"></i> Manage Audits
+            </button>
+            <button onclick="router('agents')" id="nav-agents" class="nav-btn w-full text-left px-4 py-3 rounded-lg hover:bg-slate-800 transition flex items-center">
+                <i class="fas fa-users w-6"></i> Agents View
+            </button>
+            <button onclick="router('scoring')" id="nav-scoring" class="nav-btn w-full text-left px-4 py-3 rounded-lg hover:bg-slate-800 transition flex items-center">
+                <i class="fas fa-star w-6"></i> Scoring Module
+            </button>
+        </nav>
+
+        <div class="p-4 border-t border-slate-700">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-blue-500 to-purple-500 flex items-center justify-center font-bold">AD</div>
+                <div>
+                    <p class="text-sm font-semibold">Admin User</p>
+                    <p class="text-xs text-slate-400">Quality Manager</p>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col overflow-hidden relative">
+        
+        <!-- Top Bar -->
+        <header class="bg-white shadow-sm h-16 flex items-center justify-between px-8 z-10">
+            <h2 id="page-title" class="text-xl font-semibold text-gray-700">Dashboard</h2>
+            <div class="flex items-center gap-4">
+                <button onclick="resetData()" class="text-sm text-red-500 hover:text-red-700 font-medium">Reset Demo Data</button>
+                <div class="bg-blue-50 text-blue-700 px-3 py-1 rounded-full text-xs font-bold border border-blue-200">v1.0.0</div>
+            </div>
+        </header>
+
+        <!-- Content Container -->
+        <div id="content-area" class="flex-1 overflow-y-auto p-8 relative">
+            
+            <!-- VIEW: DASHBOARD -->
+            <div id="view-dashboard" class="view-section fade-in space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-sm text-gray-500 font-medium">Total Audits</p>
+                                <h3 class="text-3xl font-bold text-gray-800 mt-2" id="dash-total-audits">0</h3>
+                            </div>
+                            <div class="p-3 bg-blue-50 rounded-lg text-blue-600"><i class="fas fa-folder-open"></i></div>
+                        </div>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-sm text-gray-500 font-medium">Avg Score</p>
+                                <h3 class="text-3xl font-bold text-green-600 mt-2" id="dash-avg-score">0%</h3>
+                            </div>
+                            <div class="p-3 bg-green-50 rounded-lg text-green-600"><i class="fas fa-percentage"></i></div>
+                        </div>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-sm text-gray-500 font-medium">Pending Review</p>
+                                <h3 class="text-3xl font-bold text-orange-500 mt-2" id="dash-pending">0</h3>
+                            </div>
+                            <div class="p-3 bg-orange-50 rounded-lg text-orange-600"><i class="fas fa-clock"></i></div>
+                        </div>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-sm text-gray-500 font-medium">Pass Rate</p>
+                                <h3 class="text-3xl font-bold text-purple-600 mt-2" id="dash-pass-rate">0%</h3>
+                            </div>
+                            <div class="p-3 bg-purple-50 rounded-lg text-purple-600"><i class="fas fa-check-circle"></i></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 lg:col-span-2">
+                        <h3 class="font-bold text-gray-700 mb-4">Recent Activity</h3>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="text-gray-400 text-xs uppercase border-b border-gray-100">
+                                        <th class="py-3 font-semibold">Agent</th>
+                                        <th class="py-3 font-semibold">Audit Type</th>
+                                        <th class="py-3 font-semibold">Score</th>
+                                        <th class="py-3 font-semibold">Status</th>
+                                        <th class="py-3 font-semibold">Date</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="recent-audits-list" class="text-sm">
+                                    <!-- Populated by JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                        <h3 class="font-bold text-gray-700 mb-4">Score Distribution</h3>
+                        <canvas id="scoreChart" height="200"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW: MANAGE AUDITS -->
+            <div id="view-audits" class="view-section hidden fade-in">
+                <div class="flex justify-between items-center mb-6">
+                    <p class="text-gray-500">Create audit frameworks and templates.</p>
+                    <button onclick="openModal('create-audit-modal')" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg shadow-lg flex items-center gap-2 transition">
+                        <i class="fas fa-plus"></i> New Audit Framework
+                    </button>
+                </div>
+
+                <div id="audits-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <!-- Audit Cards Injected Here -->
+                </div>
+            </div>
+
+            <!-- VIEW: AGENTS -->
+            <div id="view-agents" class="view-section hidden fade-in">
+                <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                    <div class="p-6 border-b border-gray-100 flex justify-between items-center">
+                        <h3 class="font-bold text-lg">Agent Queue</h3>
+                        <div class="flex gap-2">
+                            <input type="text" placeholder="Search agents..." class="px-4 py-2 border rounded-lg text-sm focus:outline-none focus:border-blue-500">
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead class="bg-gray-50 text-gray-600 text-xs uppercase">
+                                <tr>
+                                    <th class="px-6 py-4 font-semibold">Agent Name</th>
+                                    <th class="px-6 py-4 font-semibold">Current Audit</th>
+                                    <th class="px-6 py-4 font-semibold">Status</th>
+                                    <th class="px-6 py-4 font-semibold">Score</th>
+                                    <th class="px-6 py-4 font-semibold">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="agents-table-body" class="divide-y divide-gray-100 text-sm">
+                                <!-- Populated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW: SCORING -->
+            <div id="view-scoring" class="view-section hidden fade-in">
+                <div class="max-w-4xl mx-auto bg-white rounded-xl shadow-lg border border-gray-100 overflow-hidden">
+                    <div class="bg-slate-50 p-6 border-b border-gray-200 flex justify-between items-center">
+                        <div>
+                            <h2 class="text-2xl font-bold text-gray-800">Score Audit</h2>
+                            <p class="text-sm text-gray-500">Select an audit from the dropdown to begin scoring</p>
+                        </div>
+                        <select id="scoring-select-audit" onchange="loadScoringForm()" class="px-4 py-2 border rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="">-- Select Audit Instance --</option>
+                        </select>
+                    </div>
+
+                    <div id="scoring-form-container" class="hidden">
+                        <!-- Dynamic Form Loaded Here -->
+                        <div class="p-6 space-y-6" id="criteria-container"></div>
+                        
+                        <div class="bg-gray-50 p-6 border-t border-gray-200">
+                            <div class="flex justify-between items-center mb-4">
+                                <span class="text-gray-600 font-medium">Total Calculated Score:</span>
+                                <span id="total-score-display" class="text-4xl font-bold text-blue-600">0%</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-4 mb-4">
+                                <div id="score-progress-bar" class="bg-blue-600 h-4 rounded-full transition-all duration-500" style="width: 0%"></div>
+                            </div>
+                            <div class="flex justify-end gap-3">
+                                <button onclick="saveScores()" class="bg-green-600 hover:bg-green-700 text-white px-6 py-2 rounded-lg font-semibold shadow-md transition">
+                                    <i class="fas fa-save mr-2"></i>Submit Scores
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div id="scoring-empty-state" class="p-12 text-center text-gray-400">
+                        <i class="fas fa-clipboard-list text-6xl mb-4 opacity-20"></i>
+                        <p>Select an audit to start scoring</p>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- MODAL: Create Audit Framework -->
+    <div id="create-audit-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center backdrop-blur-sm">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto m-4">
+            <div class="p-6 border-b border-gray-100 flex justify-between items-center sticky top-0 bg-white z-10">
+                <h3 class="text-xl font-bold text-gray-800">Create New Audit Framework</h3>
+                <button onclick="closeModal('create-audit-modal')" class="text-gray-400 hover:text-gray-600"><i class="fas fa-times text-xl"></i></button>
+            </div>
+            <div class="p-6 space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Audit Name</label>
+                    <input type="text" id="new-audit-name" class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="e.g., Customer Service Call Quality">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                    <textarea id="new-audit-desc" rows="2" class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Brief description of the audit purpose..."></textarea>
+                </div>
+                
+                <div class="bg-blue-50 p-4 rounded-lg border border-blue-100">
+                    <h4 class="font-semibold text-blue-800 mb-2 text-sm">Scoring Criteria</h4>
+                    <div id="criteria-builder" class="space-y-3">
+                        <!-- Criteria Items added here -->
+                    </div>
+                    <button onclick="addCriteriaInput()" class="mt-3 text-sm text-blue-600 hover:text-blue-800 font-medium flex items-center gap-1">
+                        <i class="fas fa-plus-circle"></i> Add Criterion
+                    </button>
+                </div>
+            </div>
+            <div class="p-6 border-t border-gray-100 bg-gray-50 flex justify-end gap-3 sticky bottom-0">
+                <button onclick="closeModal('create-audit-modal')" class="px-4 py-2 text-gray-600 hover:bg-gray-200 rounded-lg transition">Cancel</button>
+                <button onclick="saveNewAudit()" class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 shadow-md transition">Create Framework</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // --- STATE MANAGEMENT ---
+        // Using in-memory state. In a real app, this would be an API.
+        let state = {
+            frameworks: [], // Templates
+            audits: [],     // Actual instances to be scored
+            agents: [
+                { id: 1, name: "Alice Johnson", role: "Support Agent" },
+                { id: 2, name: "Bob Smith", role: "Sales Rep" },
+                { id: 3, name: "Charlie Davis", role: "Tech Support" }
+            ]
+        };
+
+        // --- INITIALIZATION ---
+        document.addEventListener('DOMContentLoaded', () => {
+            loadDummyData();
+            router('dashboard');
+            updateDashboard();
+        });
+
+        function loadDummyData() {
+            // Create a sample framework
+            const sampleFramework = {
+                id: Date.now(),
+                name: "Customer Interaction Quality",
+                description: "Evaluates tone, accuracy, and resolution.",
+                criteria: [
+                    { id: 'c1', text: "Greeting & Professionalism", weight: 20, maxScore: 100 },
+                    { id: 'c2', text: "Problem Identification", weight: 30, maxScore: 100 },
+                    { id: 'c3', text: "Solution Accuracy", weight: 30, maxScore: 100 },
+                    { id: 'c4', text: "Closing & Confirmation", weight: 20, maxScore: 100 }
+                ]
+            };
+            state.frameworks.push(sampleFramework);
+
+            // Create a sample audit instance
+            state.audits.push({
+                id: Date.now() + 1,
+                frameworkId: sampleFramework.id,
+                agentId: 1,
+                agentName: "Alice Johnson",
+                status: "Pending", // Pending, Acknowledged, Scored
+                scores: {},
+                totalScore: 0,
+                date: new Date().toLocaleDateString()
+            });
+            
+            renderAuditsList();
+            renderAgentsTable();
+        }
+
+        function resetData() {
+            if(confirm("Reset all data to default?")) {
+                state.frameworks = [];
+                state.audits = [];
+                loadDummyData();
+                router('dashboard');
+            }
+        }
+
+        // --- ROUTING ---
+        function router(viewName) {
+            // Hide all views
+            document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+            // Show target view
+            document.getElementById(`view-${viewName}`).classList.remove('hidden');
+            
+            // Update Nav
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('bg-slate-800', 'text-blue-400');
+                btn.classList.add('text-gray-300');
+            });
+            const activeBtn = document.getElementById(`nav-${viewName}`);
+            if(activeBtn) {
+                activeBtn.classList.add('bg-slate-800', 'text-blue-400');
+                activeBtn.classList.remove('text-gray-300');
+            }
+
+            // Update Title
+            const titles = {
+                'dashboard': 'Dashboard',
+                'audits': 'Audit Frameworks',
+                'agents': 'Agent Management',
+                'scoring': 'Scoring Module'
+            };
+            document.getElementById('page-title').innerText = titles[viewName];
+
+            // View specific logic
+            if(viewName === 'scoring') populateScoringDropdown();
+            if(viewName === 'dashboard') updateDashboard();
+        }
+
+        // --- DASHBOARD LOGIC ---
+        function updateDashboard() {
+            document.getElementById('dash-total-audits').innerText = state.audits.length;
+            
+            const scoredAudits = state.audits.filter(a => a.status === 'Scored');
+            const totalScore = scoredAudits.reduce((acc, curr) => acc + curr.totalScore, 0);
+            const avg = scoredAudits.length ? (totalScore / scoredAudits.length).toFixed(1) : 0;
+            
+            document.getElementById('dash-avg-score').innerText = avg + '%';
+            document.getElementById('dash-pending').innerText = state.audits.filter(a => a.status !== 'Scored').length;
+            
+            const passRate = scoredAudits.length ? ((scoredAudits.filter(a => a.totalScore >= 80).length / scoredAudits.length) * 100).toFixed(0) : 0;
+            document.getElementById('dash-pass-rate').innerText = passRate + '%';
+
+            // Recent List
+            const tbody = document.getElementById('recent-audits-list');
+            tbody.innerHTML = '';
+            // Sort by date desc (mock logic)
+            const recent = [...state.audits].reverse().slice(0, 5);
+            
+            recent.forEach(audit => {
+                const framework = state.frameworks.find(f => f.id == audit.frameworkId);
+                const tr = document.createElement('tr');
+                tr.className = "border-b border-gray-50 hover:bg-gray-50 transition";
+                tr.innerHTML = `
+                    <td class="py-3 font-medium text-gray-700">${audit.agentName}</td>
+                    <td class="py-3 text-gray-500">${framework ? framework.name : 'Unknown'}</td>
+                    <td class="py-3 font-bold ${audit.totalScore >= 80 ? 'text-green-600' : 'text-red-500'}">${audit.totalScore}%</td>
+                    <td class="py-3"><span class="px-2 py-1 rounded text-xs font-bold ${getStatusColor(audit.status)}">${audit.status}</span></td>
+                    <td class="py-3 text-gray-400 text-xs">${audit.date}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            // Chart
+            const ctx = document.getElementById('scoreChart').getContext('2d');
+            if(window.myChart) window.myChart.destroy();
+            window.myChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Pass (>80%)', 'Fail (<80%)'],
+                    datasets: [{
+                        data: [
+                            scoredAudits.filter(a => a.totalScore >= 80).length,
+                            scoredAudits.filter(a => a.totalScore < 80).length
+                        ],
+                        backgroundColor: ['#10B981', '#EF4444'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom' } }
+                }
+            });
+        }
+
+        function getStatusColor(status) {
+            if(status === 'Scored') return 'bg-green-100 text-green-700';
+            if(status === 'Acknowledged') return 'bg-blue-100 text-blue-700';
+            return 'bg-gray-100 text-gray-600';
+        }
+
+        // --- AUDIT MANAGEMENT LOGIC ---
+        function renderAuditsList() {
+            const grid = document.getElementById('audits-grid');
+            grid.innerHTML = '';
+            
+            state.frameworks.forEach(fw => {
+                const card = document.createElement('div');
+                card.className = "bg-white p-6 rounded-xl shadow-sm border border-gray-100 hover:shadow-md transition";
+                card.innerHTML = `
+                    <div class="flex justify-between items-start mb-4">
+                        <div class="p-3 bg-indigo-50 rounded-lg text-indigo-600"><i class="fas fa-clipboard-list text-xl"></i></div>
+                        <button class="text-gray-400 hover:text-gray-600"><i class="fas fa-ellipsis-v"></i></button>
+                    </div>
+                    <h3 class="font-bold text-lg text-gray-800 mb-2">${fw.name}</h3>
+                    <p class="text-sm text-gray-500 mb-4 h-10 overflow-hidden">${fw.description}</p>
+                    <div class="space-y-2 mb-4">
+                        ${fw.criteria.map(c => `
+                            <div class="flex justify-between text-xs text-gray-600 bg-gray-50 p-2 rounded">
+                                <span>${c.text}</span>
+                                <span class="font-bold">${c.weight}%</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                    <button onclick="assignAudit(${fw.id})" class="w-full py-2 border-2 border-blue-100 text-blue-600 rounded-lg hover:bg-blue-50 font-semibold text-sm transition">
+                        Assign to Agent
+                    </button>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        // --- MODAL LOGIC ---
+        function openModal(id) {
+            document.getElementById(id).classList.remove('hidden');
+            if(id === 'create-audit-modal') {
+                document.getElementById('criteria-builder').innerHTML = '';
+                addCriteriaInput(); // Add one by default
+            }
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        function addCriteriaInput() {
+            const container = document.getElementById('criteria-builder');
+            const div = document.createElement('div');
+            div.className = "flex gap-2 items-center bg-white p-2 rounded border border-gray-200";
+            div.innerHTML = `
+                <input type="text" placeholder="Criterion Name" class="flex-1 text-sm p-1 outline-none criteria-name">
+                <input type="number" placeholder="Weight %" class="w-20 text-sm p-1 border rounded text-center criteria-weight">
+                <button onclick="this.parentElement.remove()" class="text-red-400 hover:text-red-600"><i class="fas fa-trash"></i></button>
+            `;
+            container.appendChild(div);
+        }
+
+        function saveNewAudit() {
+            const name = document.getElementById('new-audit-name').value;
+            const desc = document.getElementById('new-audit-desc').value;
+            
+            if(!name) return alert("Please enter a name");
+
+            const criteria = [];
+            let totalWeight = 0;
+            document.querySelectorAll('#criteria-builder > div').forEach(row => {
+                const text = row.querySelector('.criteria-name').value;
+                const weight = parseFloat(row.querySelector('.criteria-weight').value) || 0;
+                if(text) {
+                    criteria.push({ id: 'c'+Date.now()+Math.random(), text, weight, maxScore: 100 });
+                    totalWeight += weight;
+                }
+            });
+
+            if(totalWeight !== 100) return alert("Criteria weights must sum to 100%");
+
+            state.frameworks.push({
+                id: Date.now(),
+                name: name,
+                description: desc,
+                criteria: criteria
+            });
+
+            closeModal('create-audit-modal');
+            renderAuditsList();
+        }
+
+        function assignAudit(frameworkId) {
+            const agentId = prompt("Enter Agent ID (1, 2, or 3):");
+            const agent = state.agents.find(a => a.id == agentId);
+            
+            if(agent) {
+                state.audits.push({
+                    id: Date.now(),
+                    frameworkId: frameworkId,
+                    agentId: agent.id,
+                    agentName: agent.name,
+                    status: "Pending",
+                    scores: {},
+                    totalScore: 0,
+                    date: new Date().toLocaleDateString()
+                });
+                alert(`Audit assigned to ${agent.name}`);
+                renderAgentsTable();
+            } else {
+                alert("Agent not found");
+            }
+        }
+
+        // --- AGENT LOGIC ---
+        function renderAgentsTable() {
+            const tbody = document.getElementById('agents-table-body');
+            tbody.innerHTML = '';
+
+            state.agents.forEach(agent => {
+                // Find active audit for this agent
+                const activeAudit = state.audits.find(a => a.agentId === agent.id && a.status !== 'Scored');
+                
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-gray-50 transition";
+                tr.innerHTML = `
+                    <td class="px-6 py-4 font-medium text-gray-800">${agent.name}</td>
+                    <td class="px-6 py-4 text-gray-600">${activeAudit ? 'Active Audit' : 'None'}</td>
+                    <td class="px-6 py-4">
+                        ${activeAudit ? 
+                            `<span class="px-2 py-1 rounded text-xs font-bold ${getStatusColor(activeAudit.status)}">${activeAudit.status}</span>` 
+                            : '<span class="text-gray-400">-</span>'}
+                    </td>
+                    <td class="px-6 py-4 font-bold text-gray-700">${activeAudit ? activeAudit.totalScore + '%' : '-'}</td>
+                    <td class="px-6 py-4">
+                        ${activeAudit && activeAudit.status === 'Pending' ? 
+                            `<button onclick="acknowledgeAudit(${activeAudit.id})" class="text-blue-600 hover:underline text-sm font-medium">Acknowledge</button>` 
+                            : (activeAudit && activeAudit.status === 'Acknowledged' ? '<span class="text-green-600 text-xs"><i class="fas fa-check"></i> Ready for Scoring</span>' : '-')}
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function acknowledgeAudit(auditId) {
+            const audit = state.audits.find(a => a.id === auditId);
+            if(audit) {
+                audit.status = "Acknowledged";
+                renderAgentsTable();
+                // Also update dropdown if on scoring page
+                populateScoringDropdown();
+            }
+        }
+
+        // --- SCORING LOGIC ---
+        function populateScoringDropdown() {
+            const select = document.getElementById('scoring-select-audit');
+            select.innerHTML = '<option value="">-- Select Audit Instance --</option>';
+            
+            state.audits.filter(a => a.status !== 'Scored').forEach(audit => {
+                const fw = state.frameworks.find(f => f.id == audit.frameworkId);
+                const option = document.createElement('option');
+                option.value = audit.id;
+                option.text = `${audit.agentName} - ${fw ? fw.name : 'Unknown'} (${audit.status})`;
+                select.appendChild(option);
+            });
+        }
+
+        function loadScoringForm() {
+            const auditId = document.getElementById('scoring-select-audit').value;
+            if(!auditId) {
+                document.getElementById('scoring-form-container').classList.add('hidden');
+                document.getElementById('scoring-empty-state').classList.remove('hidden');
+                return;
+            }
+
+            const audit = state.audits.find(a => a.id == auditId);
+            const framework = state.frameworks.find(f => f.id == audit.frameworkId);
+            
+            document.getElementById('scoring-empty-state').classList.add('hidden');
+            document.getElementById('scoring-form-container').classList.remove('hidden');
+            
+            const container = document.getElementById('criteria-container');
+            container.innerHTML = '';
+
+            framework.criteria.forEach(c => {
+                const div = document.createElement('div');
+                div.className = "bg-gray-50 p-4 rounded-lg border border-gray-200";
+                div.innerHTML = `
+                    <div class="flex justify-between mb-2">
+                        <label class="font-semibold text-gray-700">${c.text}</label>
+                        <span class="text-xs font-bold text-blue-600 bg-blue-100 px-2 py-1 rounded">Weight: ${c.weight}%</span>
+                    </div>
+                    <div class="flex items-center gap-4">
+                        <input type="range" min="0" max="100" value="0" 
+                            class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
+                            oninput="updateScore('${c.id}', this.value, ${c.weight})">
+                        <span class="text-xl font-bold w-16 text-right" id="score-val-${c.id}">0</span>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+
+            // Reset display
+            document.getElementById('total-score-display').innerText = "0%";
+            document.getElementById('score-progress-bar').style.width = "0%";
+            
+            // Store current audit being scored
+            window.currentScoringAudit = audit;
+            window.currentScoringFramework = framework;
+        }
+
+        function updateScore(criteriaId, value, weight) {
+            document.getElementById(`score-val-${criteriaId}`).innerText = value;
+            
+            // Calculate weighted score
+            if(!window.currentScoringAudit.scores) window.currentScoringAudit.scores = {};
+            
+            // Store raw score
+            window.currentScoringAudit.scores[criteriaId] = parseInt(value);
+
+            // Calculate Total
+            let totalWeightedScore = 0;
+            let totalWeight = 0;
+            
+            window.currentScoringFramework.criteria.forEach(c => {
+                const s = window.currentScoringAudit.scores[c.id] || 0;
+                totalWeightedScore += (s * (c.weight / 100));
+                totalWeight += c.weight; // Should be 100
+            });
+
+            const finalScore = Math.round(totalWeightedScore);
+            
+            // Update UI
+            document.getElementById('total-score-display').innerText = finalScore + '%';
+            document.getElementById('score-progress-bar').style.width = finalScore + '%';
+            
+            // Color coding
+            const bar = document.getElementById('score-progress-bar');
+            const text = document.getElementById('total-score-display');
+            
+            if(finalScore >= 80) {
+                bar.className = "h-4 rounded-full transition-all duration-500 bg-green-500";
+                text.className = "text-4xl font-bold text-green-600";
+            } else if (finalScore >= 50) {
+                bar.className = "h-4 rounded-full transition-all duration-500 bg-yellow-500";
+                text.className = "text-4xl font-bold text-yellow-600";
+            } else {
+                bar.className = "h-4 rounded-full transition-all duration-500 bg-red-500";
+                text.className = "text-4xl font-bold text-red-600";
+            }
+
+            window.currentCalculatedScore = finalScore;
+        }
+
+        function saveScores() {
+            if(!window.currentScoringAudit) return;
+            
+            window.currentScoringAudit.totalScore = window.currentCalculatedScore || 0;
+            window.currentScoringAudit.status = "Scored";
+            
+            alert(`Audit Scored! Final Result: ${window.currentScoringAudit.totalScore}%`);
+            
+            // Reset View
+            document.getElementById('scoring-select-audit').value = "";
+            loadScoringForm();
+            
+            // Refresh other views
+            updateDashboard();
+            renderAgentsTable();
+        }
+
+    </script>
+</body>
+</html>
